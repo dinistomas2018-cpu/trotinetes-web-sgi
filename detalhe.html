@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VOLT — Detalhe do Produto</title>
+  <link rel="stylesheet" href="css/style.css" />
+
+  <!-- Three.js carregado via CDN (importmap), sem necessidade de build/node_modules -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+
+  <header class="topo">
+    <div class="logo">VOLT<span>•</span></div>
+    <nav class="menu">
+      <a href="index.html">Scooters</a>
+      <a href="#">Accessories</a>
+      <a href="#">Why Volt</a>
+      <a href="#">Support</a>
+    </nav>
+  </header>
+
+  <section class="detalhe-wrapper">
+
+    <!-- Cena 3D -->
+    <div id="cena3d-container">
+      <div class="loading-3d" id="loading-3d">A carregar modelo 3D…</div>
+      <div class="dica-interacao">🖱️ Arrasta para rodar · scroll para zoom</div>
+    </div>
+
+    <!-- Painel de informação do produto -->
+    <div class="painel-info">
+      <span class="categoria">Urban Series</span>
+      <h1>Trotinete Original</h1>
+      <p class="descricao">
+        O modelo de referência deste projeto — explora-o em 3D, roda-o,
+        aproxima a câmara e confirma os detalhes antes de decidir.
+      </p>
+
+      <div class="specs-grid">
+        <div class="spec"><span class="valor">--</span><span class="label">Autonomia</span></div>
+        <div class="spec"><span class="valor">--</span><span class="label">Vel. máxima</span></div>
+        <div class="spec"><span class="valor">--</span><span class="label">Peso</span></div>
+        <div class="spec"><span class="valor">--</span><span class="label">Carregamento</span></div>
+      </div>
+
+      <div class="cores">
+        <span style="font-size:0.85rem;color:var(--cor-texto-suave)">Cor:</span>
+        <span class="swatch ativo" data-cor="#1a1a1a" style="background:#1a1a1a"></span>
+        <span class="swatch" data-cor="#b23b2e" style="background:#b23b2e"></span>
+        <span class="swatch" data-cor="#5c6b57" style="background:#5c6b57"></span>
+      </div>
+
+      <div class="preco-linha">
+        <span class="preco">1 249 €</span>
+      </div>
+
+      <button class="btn-primario">Adicionar ao carrinho</button>
+
+      <!-- Controlos de teste da cena 3D (ponto de partida para a etapa de Interação) -->
+      <div class="controlos-3d">
+        <button id="btn-rodar">↻ Rodar automaticamente</button>
+        <button id="btn-reset">⟲ Repor vista</button>
+        <button id="btn-dobrar" disabled>⤡ Dobrar guiador</button>
+      </div>
+    </div>
+
+  </section>
+
+  <script type="module" src="js/cena3d.js"></script>
+</body>
+</html>
