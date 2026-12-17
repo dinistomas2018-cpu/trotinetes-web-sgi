@@ -38,6 +38,9 @@ header.topo {
   font-weight: 800;
   font-size: 1.4rem;
   letter-spacing: 1px;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .logo span {
