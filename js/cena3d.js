@@ -122,6 +122,7 @@ loader.load(
       dobrarAction.setLoop(THREE.LoopOnce);
       dobrarAction.clampWhenFinishing = true; // fica "parada" na pose final em vez de saltar para o início
       if (btnDobrar) btnDobrar.disabled = false;
+      window.__debugDobrar = { mixer, dobrarAction };
     }
 
     scene.add(modeloCarregado);
