@@ -57,11 +57,23 @@ let rotacaoAutomatica = false;
 // A animação "Dobrar_Guiador" foi criada no Blender (keyframes na peça
 // "03 | DIRECAO_VIRAR_GUIADOR_E_RODA", que já tinha agregado em si toda a
 // coluna/guiador/garfo/roda da frente) e exportada dentro do próprio .glb.
-// Aqui só precisamos de um AnimationMixer para a reproduzir.
+//
+// As duas poses (aberta/dobrada) são lidas diretamente da animação
+// exportada do Blender (via um AnimationMixer temporário, só para avaliar
+// a pose no instante inicial e final do clip) e depois interpoladas
+// manualmente (slerp do quaternião) em cada frame, em vez de reproduzir a
+// AnimationClip diretamente para a frente/trás. Isto porque o mecanismo
+// de "LoopOnce + inverter timeScale" do Three.js revelou-se instável ao
+// alternar repetidamente de sentido (a pose final acabava por ser
+// reposta na pose inicial em vez de ficar "presa" nela), o que impedia
+// dobrar mais do que uma vez.
 const relogio = new THREE.Clock();
-let mixer = null;
-let dobrarAction = null;
+let noDirecao = null; // peça "03 | DIRECAO_VIRAR_GUIADOR_E_RODA"
+let quatAberto = null;
+let quatDobrado = null;
+let progressoDobra = 0; // 0 = totalmente aberto, 1 = totalmente dobrado
 let estaDobrado = false;
+const VELOCIDADE_DOBRA = 1 / 0.8; // transição completa em ~0.8s
 const btnDobrar = document.getElementById("btn-dobrar");
 
 // ---------- Mudança de cor ----------
@@ -112,17 +124,35 @@ loader.load(
     });
     aplicarCor(corAtual); // garante que a cor fica sincronizada com o swatch ativo
 
-    // Liga a animação de dobrar o guiador, se o .glb a trouxer.
+    // Lê a pose aberta e a pose dobrada diretamente da animação exportada
+    // do Blender, usando um AnimationMixer só para avaliar o início e o
+    // fim do clip (nunca é usado para reproduzir a animação a direito).
     if (gltf.animations && gltf.animations.length > 0) {
-      mixer = new THREE.AnimationMixer(modeloCarregado);
+      const mixerLeitura = new THREE.AnimationMixer(modeloCarregado);
       const clipeDobrar =
         THREE.AnimationClip.findByName(gltf.animations, "Dobrar_Guiador") ||
         gltf.animations[0];
-      dobrarAction = mixer.clipAction(clipeDobrar);
-      dobrarAction.setLoop(THREE.LoopOnce);
-      dobrarAction.clampWhenFinishing = true; // fica "parada" na pose final em vez de saltar para o início
-      if (btnDobrar) btnDobrar.disabled = false;
-      window.__debugDobrar = { mixer, dobrarAction, modeloCarregado, clipeDobrar };
+      const acaoLeitura = mixerLeitura.clipAction(clipeDobrar);
+      acaoLeitura.play();
+
+      // Identifica a peça afetada pela animação (o pivô da direção).
+      const nomePeca = clipeDobrar.tracks[0]?.name.split(".")[0];
+      modeloCarregado.traverse((filho) => {
+        if (nomePeca && filho.name === nomePeca) noDirecao = filho;
+      });
+
+      if (noDirecao) {
+        acaoLeitura.time = 0;
+        mixerLeitura.update(0);
+        quatAberto = noDirecao.quaternion.clone();
+
+        acaoLeitura.time = clipeDobrar.duration;
+        mixerLeitura.update(0);
+        quatDobrado = noDirecao.quaternion.clone();
+
+        noDirecao.quaternion.copy(quatAberto); // repõe a pose aberta antes de mostrar a cena
+        if (btnDobrar) btnDobrar.disabled = false;
+      }
     }
 
     scene.add(modeloCarregado);
@@ -158,19 +188,12 @@ document.getElementById("btn-reset").addEventListener("click", () => {
 
 if (btnDobrar) {
   btnDobrar.addEventListener("click", () => {
-    if (!dobrarAction) return;
+    if (!noDirecao) return;
+    // Só se inverte o alvo do progresso (0 = aberto, 1 = dobrado); a
+    // interpolação em si acontece no loop de animação, a cada frame,
+    // partindo sempre de onde o progresso ficou - por isso "desdobrar"
+    // é mesmo o inverso de "dobrar", e pode repetir-se infinitas vezes.
     estaDobrado = !estaDobrado;
-    // Em vez de reiniciar a ação (.reset()), só se inverte o sentido do
-    // tempo (timeScale) e deixa-se continuar a partir de onde ficou -
-    // assim "desdobrar" é mesmo o inverso de "dobrar", e não um salto.
-    // Nota: ao terminar um LoopOnce, o Three.js marca a ação como
-    // "enabled = false" (não só "paused"), por isso é preciso reativá-la
-    // explicitamente antes de voltar a reproduzir - só repor "paused"
-    // não chega e fazia com que só se conseguisse dobrar uma vez.
-    dobrarAction.enabled = true;
-    dobrarAction.paused = false;
-    dobrarAction.timeScale = estaDobrado ? 1 : -1;
-    dobrarAction.play();
     btnDobrar.textContent = estaDobrado ? "⤢ Desdobrar guiador" : "⤡ Dobrar guiador";
   });
 }
@@ -180,7 +203,19 @@ function animar() {
   requestAnimationFrame(animar);
 
   const delta = relogio.getDelta();
-  if (mixer) mixer.update(delta);
+
+  if (noDirecao && quatAberto && quatDobrado) {
+    const alvo = estaDobrado ? 1 : 0;
+    if (progressoDobra !== alvo) {
+      const direcao = Math.sign(alvo - progressoDobra);
+      progressoDobra = THREE.MathUtils.clamp(
+        progressoDobra + direcao * VELOCIDADE_DOBRA * delta,
+        0,
+        1
+      );
+      noDirecao.quaternion.slerpQuaternions(quatAberto, quatDobrado, progressoDobra);
+    }
+  }
 
   if (rotacaoAutomatica && modeloCarregado) {
     modeloCarregado.rotation.y += 0.01;
