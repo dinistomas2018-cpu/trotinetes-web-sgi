@@ -153,7 +153,6 @@ loader.load(
         noDirecao.quaternion.copy(quatAberto); // repõe a pose aberta antes de mostrar a cena
         if (btnDobrar) btnDobrar.disabled = false;
       }
-      window.__debugDobrar2 = { noDirecao, quatAberto, quatDobrado, getProgresso: () => progressoDobra, getEstaDobrado: () => estaDobrado };
     }
 
     scene.add(modeloCarregado);
