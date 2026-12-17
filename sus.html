@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8" />
+<title>Questionário SUS — Mobilete</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  :root {
+    --cor-fundo: #faf9f6;
+    --cor-texto: #1a1a1a;
+    --cor-texto-suave: #6b6b63;
+    --cor-borda: #e4e2da;
+    --cor-destaque: #1a1a1a;
+    --cor-ok: #3d6b4f;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--cor-fundo);
+    color: var(--cor-texto);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<style>
+  .topo { max-width: 640px; margin: 0 auto; padding: 32px 20px 8px; }
+  .topo h1 { font-size: 1.5rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+  .topo p { color: var(--cor-texto-suave); line-height: 1.5; margin: 0 0 4px; font-size: 0.95rem; }
+  .legenda-escala { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--cor-texto-suave); margin-top: 18px; padding: 0 2px; }
+  .barra-progresso { max-width: 640px; margin: 0 auto; padding: 0 20px; position: sticky; top: 0; background: var(--cor-fundo); z-index: 5; }
+  .barra-progresso .trilho { height: 5px; background: var(--cor-borda); border-radius: 3px; overflow: hidden; }
+  .barra-progresso .preenchido { height: 100%; background: var(--cor-destaque); width: 0%; transition: width 0.25s ease; }
+  .barra-progresso .contagem { font-size: 0.78rem; color: var(--cor-texto-suave); padding: 6px 0 14px; text-align: right; }
+</style>
+<div class="topo">
+  <h1>Questionário de Usabilidade (SUS)</h1>
+  <p>Responde às 10 afirmações abaixo sobre a tua experiência a usar o site da Mobilete. Para cada uma, escolhe um número de 1 a 5.</p>
+</div>
+<div class="barra-progresso">
+  <div class="trilho"><div class="preenchido" id="barra-preenchido"></div></div>
+  <div class="contagem" id="contagem-respondidas">0 de 10 respondidas</div>
+</div>
+
+<style>
+  form { max-width: 640px; margin: 0 auto; padding: 8px 20px 40px; }
+  .pergunta { background: #fff; border: 1px solid var(--cor-borda); border-radius: 14px; padding: 18px 18px 16px; margin-bottom: 14px; }
+  .pergunta .numero { font-size: 0.75rem; color: var(--cor-texto-suave); font-weight: 600; letter-spacing: 0.04em; }
+  .pergunta .enunciado { font-size: 1.02rem; margin: 4px 0 16px; line-height: 1.4; }
+  .escala { display: flex; gap: 8px; }
+  .escala label {
+    flex: 1; text-align: center; padding: 10px 2px; border: 1px solid var(--cor-borda); border-radius: 10px;
+    cursor: pointer; font-weight: 600; color: var(--cor-texto-suave); user-select: none; font-size: 0.95rem;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .escala input { position: absolute; opacity: 0; pointer-events: none; }
+  .escala input:checked + label,
+  .escala label.marcado {
+    background: var(--cor-destaque); border-color: var(--cor-destaque); color: #fff;
+  }
+  .legenda-escala-pergunta { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--cor-texto-suave); margin-top: 6px; padding: 0 2px; }
+  .pergunta.em-falta { border-color: #c0392b; }
+</style>
+<form id="form-sus" novalidate>
+  <div id="lista-perguntas"></div>
+
+  <div id="aviso-incompleto" style="display:none; color:#c0392b; font-size:0.9rem; margin: 4px 0 14px;">
+    Falta responder a algumas afirmações — estão assinaladas a vermelho.
+  </div>
+
+  <button type="submit" id="btn-enviar" style="
+    width:100%; padding:15px; border:none; border-radius: 12px; background: var(--cor-destaque); color:#fff;
+    font-size:1rem; font-weight:700; cursor:pointer;">Concluir questionário</button>
+</form>
+
+<style>
+  .ecra-fim { max-width: 640px; margin: 0 auto; padding: 40px 20px 60px; display: none; }
+  .ecra-fim.visivel { display: block; }
+  .ecra-fim .selo { font-size: 2rem; margin-bottom: 6px; }
+  .ecra-fim h2 { margin: 0 0 8px; }
+  .ecra-fim p { color: var(--cor-texto-suave); line-height: 1.5; }
+  .caixa-resposta {
+    background: #fff; border: 1px solid var(--cor-borda); border-radius: 12px; padding: 16px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; margin: 16px 0; word-break: break-all;
+  }
+  .botoes-fim { display: flex; flex-direction: column; gap: 10px; }
+  .botoes-fim a, .botoes-fim button {
+    display: block; text-align: center; text-decoration: none; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 0.98rem; border: none; cursor: pointer;
+  }
+  .botao-whatsapp { background: #25D366; color: #fff; }
+  .botao-copiar { background: #fff; color: var(--cor-texto); border: 1px solid var(--cor-borda) !important; }
+  .botao-copiar.copiado { background: var(--cor-ok); color: #fff; border-color: var(--cor-ok) !important; }
+  .estado-envio { font-size: 0.85rem; margin: 2px 0 18px; color: var(--cor-texto-suave); }
+  .estado-envio.ok { color: var(--cor-ok); font-weight: 600; }
+  .estado-envio.erro { color: #c0392b; font-weight: 600; }
+</style>
+<div class="ecra-fim" id="ecra-fim">
+  <div class="selo">✅</div>
+  <h2>Obrigado!</h2>
+  <p id="estado-envio" class="estado-envio">A guardar a tua resposta…</p>
+  <p>As tuas respostas, pela ordem das afirmações:</p>
+  <div class="caixa-resposta" id="texto-resposta"></div>
+  <div class="botoes-fim">
+    <a class="botao-whatsapp" id="link-whatsapp" href="#" target="_blank" rel="noopener">Enviar por WhatsApp (cópia de segurança)</a>
+    <button class="botao-copiar" id="btn-copiar" type="button">Copiar resposta</button>
+  </div>
+</div>
+
+<script>
+  const PERGUNTAS = [
+    "Penso que gostaria de utilizar este sistema com frequência.",
+    "Achei o sistema desnecessariamente complexo.",
+    "Achei o sistema fácil de usar.",
+    "Penso que precisaria do apoio de uma pessoa com conhecimentos técnicos para conseguir utilizar este sistema.",
+    "Achei que as várias funcionalidades do sistema estavam bem integradas.",
+    "Achei que havia demasiada inconsistência neste sistema.",
+    "Imagino que a maioria das pessoas aprenderia a utilizar este sistema muito rapidamente.",
+    "Achei o sistema muito complicado de usar.",
+    "Senti-me muito confiante a utilizar o sistema.",
+    "Precisei de aprender muitas coisas antes de conseguir utilizar este sistema."
+  ];
+
+  const listaEl = document.getElementById("lista-perguntas");
+  PERGUNTAS.forEach((texto, i) => {
+    const n = i + 1;
+    const div = document.createElement("div");
+    div.className = "pergunta";
+    div.id = "pergunta-" + n;
+    div.innerHTML = `
+      <div class="numero">AFIRMAÇÃO ${n} DE 10</div>
+      <div class="enunciado">${texto}</div>
+      <div class="escala">
+        ${[1,2,3,4,5].map(v => `
+          <input type="radio" name="q${n}" id="q${n}-${v}" value="${v}" />
+          <label for="q${n}-${v}">${v}</label>
+        `).join("")}
+      </div>
+      <div class="legenda-escala-pergunta"><span>Discordo totalmente</span><span>Concordo totalmente</span></div>
+    `;
+    listaEl.appendChild(div);
+  });
+
+  function contarRespondidas() {
+    let n = 0;
+    for (let i = 1; i <= 10; i++) {
+      if (document.querySelector(`input[name="q${i}"]:checked`)) n++;
+    }
+    document.getElementById("barra-preenchido").style.width = (n * 10) + "%";
+    document.getElementById("contagem-respondidas").textContent = n + " de 10 respondidas";
+  }
+
+  listaEl.addEventListener("change", (e) => {
+    if (e.target.matches('input[type="radio"]')) {
+      const pergunta = e.target.closest(".pergunta");
+      pergunta.classList.remove("em-falta");
+      contarRespondidas();
+    }
+  });
+
+  document.getElementById("form-sus").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const valores = [];
+    let faltaAlguma = false;
+    for (let i = 1; i <= 10; i++) {
+      const marcado = document.querySelector(`input[name="q${i}"]:checked`);
+      const perguntaEl = document.getElementById("pergunta-" + i);
+      if (!marcado) {
+        faltaAlguma = true;
+        perguntaEl.classList.add("em-falta");
+      } else {
+        valores.push(marcado.value);
+      }
+    }
+    if (faltaAlguma) {
+      document.getElementById("aviso-incompleto").style.display = "block";
+      document.querySelector(".pergunta.em-falta").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    document.getElementById("aviso-incompleto").style.display = "none";
+
+    const resposta = valores.join(", ");
+    document.getElementById("texto-resposta").textContent = resposta;
+
+    const mensagem = "Respostas ao questionário SUS (Mobilete): " + resposta;
+    document.getElementById("link-whatsapp").href = "https://wa.me/?text=" + encodeURIComponent(mensagem);
+
+    document.getElementById("form-sus").style.display = "none";
+    document.querySelector(".barra-progresso").style.display = "none";
+    document.getElementById("ecra-fim").classList.add("visivel");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    guardarNaFolha(valores.map(Number));
+  });
+
+  const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbzPEF8NapJN0byePGe8NL43JbWIazCl_bwUoVRiPmLXLz7oQGNAhiay3ah1UfbJqceaOw/exec";
+
+  function guardarNaFolha(respostasNum) {
+    const estadoEl = document.getElementById("estado-envio");
+    fetch(URL_SCRIPT, {
+      method: "POST",
+      body: JSON.stringify({ respostas: respostasNum })
+    })
+      .then((r) => r.json())
+      .then((dados) => {
+        if (dados && dados.ok) {
+          estadoEl.textContent = "✅ Resposta guardada automaticamente na folha de registo.";
+          estadoEl.className = "estado-envio ok";
+        } else {
+          throw new Error("resposta inesperada");
+        }
+      })
+      .catch(() => {
+        estadoEl.textContent = "⚠️ Não foi possível guardar automaticamente. Usa um dos botões abaixo para enviares à mesma.";
+        estadoEl.className = "estado-envio erro";
+      });
+  }
+
+  document.getElementById("btn-copiar").addEventListener("click", async () => {
+    const texto = document.getElementById("texto-resposta").textContent;
+    const btn = document.getElementById("btn-copiar");
+    try {
+      await navigator.clipboard.writeText(texto);
+      btn.textContent = "Copiado!";
+      btn.classList.add("copiado");
+      setTimeout(() => { btn.textContent = "Copiar resposta"; btn.classList.remove("copiado"); }, 2000);
+    } catch (err) {
+      btn.textContent = "Não foi possível copiar — seleciona o texto acima";
+    }
+  });
+</script>
+
+</body>
+</html>
