@@ -122,7 +122,6 @@ loader.load(
       dobrarAction.setLoop(THREE.LoopOnce);
       dobrarAction.clampWhenFinishing = true; // fica "parada" na pose final em vez de saltar para o início
       if (btnDobrar) btnDobrar.disabled = false;
-      window.__debugDobrar = { mixer, dobrarAction };
     }
 
     scene.add(modeloCarregado);
@@ -163,6 +162,11 @@ if (btnDobrar) {
     // Em vez de reiniciar a ação (.reset()), só se inverte o sentido do
     // tempo (timeScale) e deixa-se continuar a partir de onde ficou -
     // assim "desdobrar" é mesmo o inverso de "dobrar", e não um salto.
+    // Nota: ao terminar um LoopOnce, o Three.js marca a ação como
+    // "enabled = false" (não só "paused"), por isso é preciso reativá-la
+    // explicitamente antes de voltar a reproduzir - só repor "paused"
+    // não chega e fazia com que só se conseguisse dobrar uma vez.
+    dobrarAction.enabled = true;
     dobrarAction.paused = false;
     dobrarAction.timeScale = estaDobrado ? 1 : -1;
     dobrarAction.play();
